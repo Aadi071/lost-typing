@@ -56,6 +56,7 @@ Rich text editors are not normal fields. Without a plugin, they are listed as "n
 interface Editor {
   name: string;
   selector: string;
+  frame?: string;
   fill?(editor: Locator, text: string): Promise<void>;
   read?(editor: Locator): Promise<string>;
 }
@@ -64,3 +65,5 @@ interface Editor {
 **`selector`** finds the part that people type in. **`fill`** and **`read`** are only needed when Playwright's `fill`, or the text that can be seen, is not right for the editor.
 
 [`examples/prosemirror.mjs`](../examples/prosemirror.mjs) is for ProseMirror and Tiptap.
+
+For editors in iframes (for example TinyMCE in classic mode), **`frame`** is an optional CSS selector for the iframe. The editor selector is then evaluated inside each matching frame. The tool waits until the editor can be typed into; if it cannot be checked after returning, it does not report its text as lost. Use a stable iframe ID to distinguish editors. See [the TinyMCE example](../examples/tinymce.mjs).
