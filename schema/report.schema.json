@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "lost-typing report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["baseUrl", "problems", "failOn", "forms", "notes"],
+  "properties": {
+    "baseUrl": { "type": "string" },
+    "problems": {
+      "type": "array",
+      "description": "In the order of the table",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "title"],
+        "properties": { "name": { "type": "string", "description": "Such as save-fails" }, "title": { "type": "string" } }
+      }
+    },
+    "failOn": { "type": "array", "items": { "type": "string" }, "description": "The problems in which lost text counts for the exit code" },
+    "forms": {
+      "type": "array",
+      "description": "The form that loses the most comes first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page", "fields", "problems", "leftOut"],
+        "properties": {
+          "page": { "type": "string", "description": "Address of the page, as it was given" },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "kind", "characters", "results"],
+              "properties": {
+                "field": { "type": "string", "description": "The label of the field, or its name when it has none" },
+                "kind": { "enum": ["text", "long text", "choice", "checkbox"] },
+                "characters": { "type": "integer", "minimum": 0, "description": "How much was typed. A choice or a checkbox counts as 1" },
+                "results": {
+                  "type": "object",
+                  "description": "By the name of the problem. A problem that could not be checked is missing",
+                  "additionalProperties": { "enum": ["kept", "offered", "after-back", "after-reload", "warned", "lost"] }
+                }
+              }
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "title", "status", "reason", "details"],
+              "properties": {
+                "name": { "type": "string" },
+                "title": { "type": "string" },
+                "status": { "enum": ["checked", "unchecked", "not-needed"], "description": "\"not-needed\" when there is no session that could end" },
+                "reason": { "type": "string", "description": "Why it could not be checked, or was not needed" },
+                "details": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "leftOut": {
+            "type": "array",
+            "description": "Fields that nothing was typed into",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "reason"],
+              "properties": { "field": { "type": "string" }, "reason": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

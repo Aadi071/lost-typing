@@ -1,0 +1,27 @@
+name: Wrong result
+description: Text that is still there is called lost, lost text is missed, or a form could not be checked
+labels: [bug]
+body:
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of `lost-typing`
+      description: Remove anything private first. One form is enough
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: form
+    attributes:
+      label: The form
+      description: What happens after Save, and where a draft is kept, if there is one. The code, or a few words. Which framework and form library?
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+      description: What do you see when you do the same by hand?
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of lost-typing, Playwright and Node

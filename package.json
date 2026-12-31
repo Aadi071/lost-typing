@@ -1,0 +1,69 @@
+{
+  "name": "lost-typing",
+  "version": "0.1.0",
+  "description": "Checks that your forms keep what people typed when saving fails, the session ends, or the page is left.",
+  "keywords": [
+    "playwright",
+    "forms",
+    "testing",
+    "e2e",
+    "data-loss",
+    "session-expiry",
+    "autosave",
+    "drafts",
+    "github-actions"
+  ],
+  "license": "MIT",
+  "author": "Aadi071",
+  "homepage": "https://github.com/Aadi071/lost-typing#readme",
+  "bugs": "https://github.com/Aadi071/lost-typing/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aadi071/lost-typing.git"
+  },
+  "type": "module",
+  "bin": {
+    "lost-typing": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema/*": "./schema/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "npm run build && tsc",
+    "test": "npm run build && vitest run",
+    "sample": "node sample-app/server.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.51"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.21.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

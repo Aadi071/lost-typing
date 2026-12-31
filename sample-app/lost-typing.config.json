@@ -1,0 +1,14 @@
+{
+  "baseUrl": "http://localhost:4100",
+  "login": "login.mjs",
+  "forms": [
+    { "page": "/articles/new", "save": "Publish" },
+    { "page": "/contact" },
+    { "page": "/tickets/new" },
+    { "page": "/notes/new" },
+    { "page": "/letters/new" },
+    { "page": "/reviews/new" },
+    { "page": "/polls/new" },
+    { "page": "/profile" }
+  ]
+}
