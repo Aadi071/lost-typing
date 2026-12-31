@@ -200,7 +200,7 @@ async function loadPlugins(files: readonly string[], dir: string): Promise<Plugi
     for (const one of [await importDefault(file, dir, "plugin")].flat() as (Partial<Problem> & Partial<Editor>)[]) {
       const isNamed = typeof one?.name === "string" && /^[a-z][\w-]*$/i.test(one.name);
       if (isNamed && typeof one.cause === "function" && typeof one.happened === "function") plugins.problems.push(one as Problem);
-      else if (isNamed && typeof one.selector === "string") plugins.editors.push(one as Editor);
+      else if (isNamed && typeof one.selector === "string" && (one.frame === undefined || (typeof one.frame === "string" && one.frame.trim() !== ""))) plugins.editors.push(one as Editor);
       else throw new SetupError(`${file} is not a plugin. A problem needs a "name", "cause" and "happened", and an editor needs a "name" and a "selector"`);
     }
   }
