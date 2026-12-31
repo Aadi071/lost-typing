@@ -120,6 +120,8 @@ export interface Editor {
   name: string;
   /** Finds the part that people type in, such as `.ProseMirror`. */
   selector: string;
+  /** Optional CSS selector for the iframe containing the editable element. */
+  frame?: string;
   /** Default: Playwright's `fill`. */
   fill?(editor: Locator, text: string): Promise<void>;
   /** Default: the text that can be seen. */
