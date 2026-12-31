@@ -1,0 +1,22 @@
+name: Lost text
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  lost-typing:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: try
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run start:test & npx wait-on http://localhost:4100
+      - run: npx lost-typing --format github
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

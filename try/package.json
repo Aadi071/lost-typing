@@ -1,0 +1,6 @@
+{
+  "name": "try-lost-typing",
+  "private": true,
+  "scripts": { "start:test": "node ../sample-app/server.mjs" },
+  "devDependencies": { "@playwright/test": "1.66.1", "lost-typing": "0.1.1" }
+}

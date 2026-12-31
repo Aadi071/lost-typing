@@ -1,0 +1,1 @@
+{"baseUrl":"http://localhost:4100","login":"login.mjs","forms":[{"page":"/tickets/new"},{"page":"/articles/new","save":"Publish"},{"page":"/notes/new"}]}
