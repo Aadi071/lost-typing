@@ -38,7 +38,7 @@ export interface Asked {
   body: any;
   headers: IncomingMessage["headers"];
 }
-type Answer = { status?: number; html?: string; json?: unknown; headers?: Record<string, string> };
+export type Answer = { status?: number; html?: string; json?: unknown; headers?: Record<string, string> };
 
 /** A server that answers with what the function returns. */
 export async function serve(answer: (asked: Asked) => Answer | undefined) {

@@ -78,7 +78,7 @@ export function text(report: Report): string {
   const label = (field: FieldResult): string => `  ${visible(field.field)}`;
   const names = forms.flatMap((form) => [visible(form.page), ...(isEven(form) ? [] : form.fields.map(label))]);
   const first = Math.max(0, ...names.map((name) => name.length)) + 3;
-  const widths = problems.map(({ title }) => Math.max(title.length, 10) + 3);
+  const widths = problems.map(({ name, title }) => Math.max(title.length, 10, ...forms.flatMap((form) => [undefined, ...form.fields].map((field) => cell(form, name, field).length))) + 3);
   const row = (name: string, cells: string[]): string => `${name.padEnd(first)}${cells.map((one, i) => one.padEnd(widths[i]!)).join("")}`.trimEnd();
   const titles = problems.map(({ title }) => title);
   const lines: string[] = [];

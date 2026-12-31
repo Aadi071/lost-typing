@@ -32,7 +32,7 @@ export function watch(page: Page, isLogin: (url: URL) => boolean) {
     // An answer can send the request on to the login page, which then answers with 200.
     const from = find(request.redirectedFrom());
     if (from && isLogin(url)) from.refused = true;
-    if (isWrite(request)) writes.push({ method: request.method(), url, stopped: false, refused: false, carriesText: carries(request, texts), request });
+    if (isWrite(request)) writes.push({ method: request.method(), url, stopped: false, isPage: request.isNavigationRequest(), refused: false, carriesText: carries(request, texts), request });
   };
   const ended = (request: Request): void => {
     if (pending.delete(request)) lastChange = Date.now();

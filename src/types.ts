@@ -69,6 +69,8 @@ export interface Write {
   status?: number;
   /** It never reached the server. */
   stopped: boolean;
+  /** The browser opens the answer as a page, as with a form without a script. */
+  isPage: boolean;
   /** Whether it carries something that was typed. */
   carriesText: boolean;
   /** The server said no: it wants a session, or it moved to the login page. */

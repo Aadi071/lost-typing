@@ -5,6 +5,14 @@ import { afterAll, expect, test } from "vitest";
 import { app, cleanUp, cli, DRAFT, folder, page, ROOT, run } from "./fixture.js";
 
 afterAll(cleanUp);
+
+test("an app that only notices changes after the page has been open for a while", async () => {
+  const late = `let first; setTimeout(() => (first = form.title.value), 900);
+    setInterval(() => { if (first !== undefined && form.title.value !== first) localStorage.setItem("draft", form.title.value); }, 100);
+    form.title.value = localStorage.getItem("draft") ?? "";`;
+  const { results } = await run((await app(page({ script: late }))).url, { config: { problems: ["refresh"], wait: 1_200 } });
+  expect(results).toEqual({ Title: { refresh: "kept" } });
+});
 const FAST = { wait: 300, timeout: 10_000 };
 
 test("an address that is not this computer stops before anything is opened", async () => {

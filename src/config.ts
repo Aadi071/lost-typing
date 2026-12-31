@@ -16,7 +16,7 @@ export interface Config {
   failOn: string[];
   /** Modules with more problems, or with editors. */
   plugins: string[];
-  /** How long an app gets to save a draft by itself, in milliseconds. */
+  /** How long a page stands before somebody types, and how long the app then gets to save a draft by itself, in milliseconds. */
   wait: number;
   browser: (typeof BROWSERS)[number];
   /** How long to wait for a page or an answer, in milliseconds. */

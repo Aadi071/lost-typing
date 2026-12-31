@@ -71,6 +71,13 @@ describe("the report", () => {
     ]);
   });
 
+  test("a long result does not touch the next one", () => {
+    expect(text(report(form("/a", [["T", 5, "after-reload", "lost"]]))).split("\n").slice(0, 2)).toEqual([
+      "     Save fails     Refresh",
+      "/a   after Reload   LOST",
+    ]);
+  });
+
   test("the last line and the exit code", () => {
     const cases: [Report, string, number][] = [
       [report(form("/a", [["T", 5, "kept", "offered"]])), "No text was lost in 1 form", 0],

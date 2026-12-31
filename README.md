@@ -80,7 +80,7 @@ It is used a second time after the session has ended, on the login page where th
 | `-f, --format` | `text`, `json`, or `github` (job summary and pull request comment) |
 | `--headed` | Show the browser |
 
-A form takes about half a minute.
+A form takes about a minute, or a little longer when signing in is part of it.
 
 The exit code is 0 when nothing was lost, 1 when text was lost, and 2 when a form could not be checked. Only the problems in `failOn` count, which are `save-fails` and `session-ends` unless you change it. Most apps lose text on Refresh, so Refresh and Back are only shown. JSON output follows [`schema/report.schema.json`](schema/report.schema.json).
 
@@ -114,7 +114,7 @@ One comment is kept up to date, and none is made when nothing is wrong. Pull req
 
 For each form and each problem, in a new window:
 
-1. Fill every field with a text that was never used before, and wait two seconds, so that the app can save a draft.
+1. Open the page and wait two seconds, because nobody types right away. Fill every field with a text that was never used before, and wait two seconds again, so that the app can save a draft.
 2. Make one thing go wrong.
 3. Go back like a user would: stay on the form, sign in again, or press Back.
 4. Look for the text.
@@ -130,7 +130,7 @@ For each form and each problem, in a new window:
 |---|---|
 | `kept` | The text is in the field |
 | `offered` | It is not in the field, but the page shows it or has a button that brings it back. The button is pressed, to be sure |
-| `after Back` | It is only there after pressing Back |
+| `after Back` | It is only there after pressing Back, before or after signing in again |
 | `after Reload` | The browser shows its own error page. Back leads past the form, and only reloading sends the text again. This happens without a connection, when a normal HTML form is sent to its own address |
 | `warned` | It is gone, but there was a question before leaving |
 | `LOST` | It is gone |
@@ -149,7 +149,7 @@ It is `?` and not `kept` when the problem did not really happen: when Save still
 | `problems` | Names of the problems to check. Default: all |
 | `failOn` | The problems that count for the exit code. Default: `["save-fails", "session-ends"]` |
 | `plugins` | [Problems and editors of your own](docs/plugins.md) |
-| `wait` | How long the app gets to save a draft, in milliseconds. Default: 2000 |
+| `wait` | How long to wait before typing, and again so that the app can save a draft, in milliseconds. Default: 2000 |
 | `browser` | `chromium` (default), `chrome` or `msedge` |
 | `timeout` | How long to wait for a page or an answer, in milliseconds. Default: 15000 |
 

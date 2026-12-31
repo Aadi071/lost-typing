@@ -15,7 +15,7 @@ const EXPECTED: Record<string, { fields: Record<string, string>; code: number }>
   "/tickets/new": { fields: { Subject: "lost after-back lost kept", "What happened?": "lost after-back lost kept" }, code: 1 },
   "/notes/new": { fields: { Title: "kept kept kept kept", Note: "kept kept kept kept" }, code: 0 },
   "/letters/new": { fields: { To: "kept offered offered kept", Letter: "kept offered offered kept" }, code: 0 },
-  "/reviews/new": { fields: { Product: "kept warned warned kept", Review: "kept warned warned kept" }, code: 0 },
+  "/reviews/new": { fields: { Product: "kept after-back warned kept", Review: "kept after-back warned kept" }, code: 0 },
   "/polls/new": { fields: { Question: "kept ? lost kept" }, code: 2 },
   "/profile": { fields: Object.fromEntries(["Name", "Email", "Birthday", "Team size", "Country", "Contact me by", "Send me news", "About me"].map((name) => [name, "kept after-back lost kept"])), code: 0 },
 };

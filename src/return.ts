@@ -50,7 +50,16 @@ export async function comeBack(trip: Trip): Promise<Returned> {
         const there = await search(trip);
         here = { text: new Map([...there.text, ...here.text]), onForm: there.onForm };
       }
-      couldGoBack &&= typed.some(isMissing);
+      // A page that the browser may not keep is asked for again, and before signing in that only leads to the login page.
+      // So the text can also come back now, some pages back. The page with the text is where the form was filled.
+      const steps = (await pagesOf(page)) - trip.pagesBefore;
+      for (let step = 1; step <= steps && Number.isFinite(steps) && typed.some((one) => isMissing(one) && !afterBack.has(one.key)); step++) {
+        await handle.back();
+        const { text } = await search(trip);
+        if (step > 1 && [...text.keys()].some((key) => !here.text.has(key) && !afterBack.has(key))) handle.details.push(`after signing in, Back has to be pressed ${step} times`);
+        afterBack = new Map([...afterBack, ...text]);
+      }
+      couldGoBack &&= typed.some((one) => isMissing(one) && !afterBack.has(one.key));
     }
   } else {
     here = await search(trip);

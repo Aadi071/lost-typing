@@ -23,6 +23,8 @@ export const sessionEnds: Problem = {
     const name = `${save.method} ${save.url.pathname}`;
     if (save.refused || save.status === 404 || (save.status ?? 0) >= 500) return true;
     if (save.status === undefined) return `${name} got no answer. A save to another host is stopped, unless you name it with --allow-host`;
+    // Most servers that build their pages themselves move on after saving, and show the form again when they do not accept a value.
+    if (save.status === 200 && save.isPage && page.url() === form.url) throw new StillSignedIn(`${name} answered with a page and did not ask to sign in. Either it was saved without the session, or a value was not accepted. Then give one with "values"`);
     if (save.status < 400) throw new StillSignedIn(`Save still worked after the session was removed (${name} answered ${save.status}), so it did not really end`);
     // Some frameworks answer in this way when the session is gone, but then the form is gone too.
     const isFormThere = page.url() === form.url;

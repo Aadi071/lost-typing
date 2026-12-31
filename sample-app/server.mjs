@@ -53,7 +53,7 @@ const FORMS = {
     let isDirty = false;
     form.addEventListener("input", () => { isDirty = true; });
     addEventListener("beforeunload", (event) => { if (isDirty) event.preventDefault(); });
-    // The browser would bring the text back by itself. An app that draws its forms does not get that help.
+    // The browser would bring the text back by itself after Refresh. An app that draws its forms does not get that help.
     form.autocomplete = "off"; addEventListener("unload", () => {});` },
   // The page needs a session, but the server forgot to ask for one when saving.
   "/polls/new": { api: "/api/open", button: "Save", fields: field("Question", "question") },

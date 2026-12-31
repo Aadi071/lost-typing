@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "vitest";
-import { app, cleanUp, closedApp, DRAFT, LOGIN_PAGE, page, run } from "./fixture.js";
+import { app, cleanUp, closedApp, DRAFT, LOGIN_PAGE, page, run, serve, type Answer, type Asked } from "./fixture.js";
 
 afterAll(cleanUp);
 const config = { login: "login.mjs", problems: ["session-ends"] };
@@ -22,6 +22,28 @@ test("an app that forgets where the user was", async () => {
   const { results, problem } = await run(url, { config });
   expect(results).toEqual({ Title: { "session-ends": "kept" } });
   expect(problem("session-ends").details).toEqual(["after signing in, the app goes to /other and not back to the form"]);
+});
+
+/** Like the admin pages of Django: no script, sent to its own address, and the browser may not keep the page. */
+const plainApp = (more: (asked: Asked) => Answer | undefined = () => undefined) => serve((asked): Answer | undefined => {
+  const { method, path, headers } = asked;
+  const isIn = headers.cookie?.includes("session=yes");
+  const noStore = { "cache-control": "no-store" };
+  if (path === "/login") return method === "GET" ? { html: LOGIN_PAGE, headers: noStore } : { status: 302, headers: { location: "/edit", "set-cookie": "session=yes; Path=/" } };
+  if (path !== "/edit") return { html: "<h1>Another page</h1>" };
+  return more(asked) ?? (isIn ? { html: '<!doctype html><form method="post"><label>Title <input name="title"></label><button>Save</button></form>', headers: noStore } : { status: 302, headers: { location: "/login" } });
+});
+
+test("text that Back only brings back after signing in again", async () => {
+  const { results, code, problem } = await run((await plainApp()).url, { config });
+  expect([results, code]).toEqual([{ Title: { "session-ends": "after-back" } }, 0]);
+  expect(problem("session-ends").details).toEqual(["after signing in, Back has to be pressed 2 times"]);
+});
+
+test("a server that shows a page instead of saving or asking to sign in", async () => {
+  const { url } = await plainApp(({ method }) => (method === "POST" ? { html: "<p>Enter a valid date.</p>" } : undefined));
+  const { code, problem } = await run(url, { config });
+  expect([code, problem("session-ends").reason]).toEqual([2, 'POST /edit answered with a page and did not ask to sign in. Either it was saved without the session, or a value was not accepted. Then give one with "values"']);
 });
 
 test("a session that is kept somewhere unexpected did not end, so nothing is known", async () => {

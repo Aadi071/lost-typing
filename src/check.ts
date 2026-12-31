@@ -54,6 +54,8 @@ export async function attempt(context: BrowserContext, once: Once): Promise<Atte
       throw isForm(now) ? error : new Unchecked(`the page moved to ${now.pathname}. ${error.message}`);
     });
 
+    // Nobody types right away, and some apps only notice what changes when the page has been open for a while.
+    await page.waitForTimeout(once.wait);
     handle.isTyping = true;
     const filled = await fill(page, form, editors, await findSave(page, form), once.run);
     result.leftOut = [...filled.leftOut, ...(await unknownEditors(page, editors))];
