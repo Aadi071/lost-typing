@@ -36,8 +36,10 @@ export async function check({ config, dir, allowHosts = [], headed = false, brow
     if (wrong !== undefined) throw new SetupError(`"${setting}": there is no problem "${wrong}". There are: ${names.join(", ")}`);
   }
   const problems = Map.groupBy(known.filter(({ name }) => config.problems?.includes(name) ?? true), ({ name }) => name);
-  const base = config.baseUrl === undefined ? undefined : address(config.baseUrl, undefined, allowHosts).href;
-  const plans = config.forms.map((form) => ({ form, open: address(form.page, base, allowHosts) }));
+  const named = config.baseUrl === undefined ? undefined : address(config.baseUrl, undefined, allowHosts).href;
+  const plans = config.forms.map((form) => ({ form, open: address(form.page, named, allowHosts) }));
+  // A login script can use short addresses too, when only the page was given.
+  const base = named ?? plans[0]!.open.origin;
   const script = config.login === undefined ? undefined : await importDefault(config.login, dir, "login script");
   if (config.login !== undefined && typeof script !== "function") throw new SetupError(`${config.login} needs a default export: async (page) => { ... }`);
 
@@ -53,7 +55,7 @@ export async function check({ config, dir, allowHosts = [], headed = false, brow
     }
     const lost = ({ fields }: FormResult): number => fields.reduce((sum, { characters, results }) => sum + characters * Object.values(results).filter((one) => one === "lost").length, 0);
     return {
-      baseUrl: base ?? plans[0]!.open.origin,
+      baseUrl: base,
       problems: [...problems].map(([name, ways]) => ({ name, title: ways[0]!.title ?? name })),
       failOn: config.failOn,
       forms: forms.map((one) => [one, lost(one)] as const).sort((a, b) => b[1] - a[1]).map(([one]) => one),
@@ -68,7 +70,7 @@ interface Around {
   config: Config;
   allowHosts: readonly string[];
   editors: Editor[];
-  base: string | undefined;
+  base: string;
   login: LoginScript | undefined;
 }
 
@@ -169,7 +171,7 @@ class Checker {
 
   #settings(): BrowserContextOptions {
     // Requests of a service worker could not be stopped.
-    return { ...(this.#around.base && { baseURL: this.#around.base }), serviceWorkers: "block" };
+    return { baseURL: this.#around.base, serviceWorkers: "block" };
   }
 }
 

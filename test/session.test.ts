@@ -17,6 +17,12 @@ test("an app that says that the session is gone, and leaves the form alone", asy
   expect((await run(url, { config })).results).toEqual({ Title: { "session-ends": "kept" } });
 });
 
+test("a login script with short addresses, when only the page has a full one", async () => {
+  const { url } = await closedApp(page({ script: DRAFT }));
+  const { results, error } = await run(url, { config: { ...config, baseUrl: undefined }, form: { page: `${url}/edit` } });
+  expect([error, results]).toEqual(["", { Title: { "session-ends": "kept" } }]);
+});
+
 test("an app that forgets where the user was", async () => {
   const { url } = await closedApp(page({ script: DRAFT }), { after: "/other" });
   const { results, problem } = await run(url, { config });
