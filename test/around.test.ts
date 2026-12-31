@@ -96,3 +96,67 @@ test("wrong use", async () => {
   expect(format!.stderr).toContain("Unknown format: x");
   expect([help!.code, help!.stdout]).toEqual([0, expect.stringContaining("Usage:")]);
 });
+
+test("a framed editor plugin distinguishes two delayed editors and restores only the saved draft", async () => {
+  const fields = '<label>Title <input name="title"></label><iframe id="story_ifr" src="/story"></iframe><iframe id="summary_ifr" src="/summary"></iframe>';
+  const { url } = await app(page({ fields }), ({ path }) => {
+    if (path !== "/story" && path !== "/summary") return undefined;
+    const label = path === "/story" ? "Story" : "Summary";
+    return { html: `<!doctype html><body aria-label="${label}"><script>
+      setTimeout(() => {
+        document.body.contentEditable = "true";
+        if (${path === "/story"}) {
+          document.body.textContent = localStorage.getItem("story") ?? "";
+          document.body.addEventListener("input", () => localStorage.setItem("story", document.body.textContent));
+        }
+      }, 800);
+    </script></body>` };
+  });
+  const { results, form, problem } = await run(url, { config: { plugins: [path.join(ROOT, "examples/tinymce.mjs")], problems: ["refresh"] } });
+  expect(problem("refresh").status).toBe("checked");
+  expect(results).toEqual({ Title: { refresh: "lost" }, Story: { refresh: "kept" }, Summary: { refresh: "lost" } });
+  expect(form.leftOut).toEqual([]);
+});
+
+test("a framed editor that never becomes ready is not reported as lost", async () => {
+  const fields = '<label>Title <input name="title"></label><iframe id="story_ifr" src="/story"></iframe>';
+  const { url } = await app(page({ fields }), ({ path }) => path === "/story" ? { html: '<!doctype html><body aria-label="Story"><script>document.body.contentEditable = "false";</script></body>' } : undefined);
+  const plugin = 'export default {name:"framed", frame:"iframe[id$=_ifr]", selector:"body"};';
+  const { results, problem } = await run(url, { config: { plugins: ["frame.mjs"], problems: ["refresh"], timeout: 2_500 }, files: { "frame.mjs": plugin } });
+  expect(problem("refresh").status).toBe("unchecked");
+  expect(problem("refresh").reason).toContain("framed");
+  expect(results).toEqual({});
+});
+
+test("a framed editor that fails to load on return is not reported as lost", async () => {
+  const fields = '<label>Title <input name="title"></label><iframe id="story_ifr" src="/story"></iframe>';
+  const { url } = await app(page({ fields }), ({ path }) => path === "/story" ? { html: `<!doctype html><body aria-label="Story"><script>
+    if (!localStorage.getItem("entered")) {
+      document.body.contentEditable = "true";
+      document.body.addEventListener("input", () => localStorage.setItem("entered", "yes"));
+    }
+  </script></body>` } : undefined);
+  const plugin = 'export default {name:"framed", frame:"iframe[id$=_ifr]", selector:"body"};';
+  const { results, problem } = await run(url, { config: { plugins: ["frame.mjs"], problems: ["refresh"], timeout: 2_500 }, files: { "frame.mjs": plugin } });
+  expect(problem("refresh").status).toBe("unchecked");
+  expect(problem("refresh").reason).toContain("Story");
+  expect(results).toEqual({});
+});
+
+test("distinct framed editors with the same label keep their identities when frames change order", async () => {
+  const fields = '<iframe id="first_ifr" src="/first"></iframe><iframe id="second_ifr" src="/second"></iframe>';
+  const script = 'if (localStorage.getItem("first")) form.append(document.querySelector("#first_ifr"));';
+  const { url } = await app(page({ fields, script }), ({ path }) => {
+    if (path !== "/first" && path !== "/second") return undefined;
+    return { html: `<!doctype html><body contenteditable="true" aria-label="Note"><script>
+      if (${path === "/first"}) {
+        document.body.textContent = localStorage.getItem("first") ?? "";
+        document.body.addEventListener("input", () => localStorage.setItem("first", document.body.textContent));
+      }
+    </script></body>` };
+  });
+  const { form, problem } = await run(url, { config: { plugins: [path.join(ROOT, "examples/tinymce.mjs")], problems: ["refresh"] } });
+  expect(problem("refresh").status).toBe("checked");
+  expect(form.fields.map(({ field, results }) => [field, results.refresh])).toEqual([["Note", "kept"], ["Note", "lost"]]);
+  expect(form.leftOut).toEqual([]);
+});
