@@ -31,6 +31,8 @@ export interface Seen {
   options: Option[];
   limits: { min: string; max: string; step: string; length: number };
   editor?: Editor;
+  frameIndex?: number;
+  frameSelector?: string;
 }
 
 /** A field that was filled. */
@@ -40,6 +42,8 @@ export interface Typed {
   name: string;
   kind: Kind;
   value: string;
+  /** A framed editor must be seen ready again before its text can be called lost. */
+  framed?: boolean;
   /** What a list shows for the value. Some frameworks make new values each time. */
   text: string;
 }
@@ -131,16 +135,37 @@ function describe(elements: Element[], save: Element | null): Omit<Seen, "editor
   return seen.filter(({ index }) => indexes.has(index));
 }
 
+/** The same locator is used for reading and typing. Each matching frame is handled separately. */
+function editorFields(page: Page, editor: Editor, frameIndex?: number, frameSelector?: string): Locator {
+  if (frameIndex === undefined) return page.locator(editor.selector).filter({ visible: true });
+  const frames = page.locator(editor.frame!).filter({ visible: true });
+  const frame = frameSelector === undefined ? frames.nth(frameIndex) : frames.and(page.locator(frameSelector));
+  return frame.contentFrame().locator(editor.selector).filter({ visible: true });
+}
+
 /** The fields that can be seen now, and what is in them. With `save`, only the ones that this button sends. */
 export async function look(page: Page, editors: readonly Editor[], save?: Locator): Promise<Seen[]> {
   const seen: Seen[] = await page.locator(FIELDS).evaluateAll(describe, save ? await save.elementHandle() : null);
   for (const editor of editors) {
-    const all = page.locator(editor.selector).filter({ visible: true });
-    for (let index = 0; index < (await all.count()); index++) {
-      const one = all.nth(index);
-      const label = await one.evaluate((element) => (element.getAttribute("aria-label") ?? "").trim() || (element.getAttribute("data-placeholder") ?? "").trim());
-      const value = editor.read ? await editor.read(one) : await one.innerText();
-      seen.push({ key: `${editor.name}|${index}`, label: label || editor.name, name: "", index, tag: "editor", type: "", value, usable: true, required: false, leaveOut: "", options: [], limits: { min: "", max: "", step: "", length: -1 }, editor });
+    const frames = editor.frame === undefined ? [undefined] : await page.locator(editor.frame).filter({ visible: true }).evaluateAll((all) =>
+      all.map((one, index) => {
+        const uniqueId = one.id && all.filter((other) => other.id === one.id).length === 1;
+        return { index, identity: uniqueId ? `id:${one.id}` : `index:${index}`, selector: uniqueId ? `iframe#${CSS.escape(one.id)}` : undefined };
+      }),
+    );
+    for (const frame of frames) {
+      const all = editorFields(page, editor, frame?.index, frame?.selector);
+      const count = await all.count();
+      if (frame !== undefined && !count) throw new Unchecked(`the ${editor.name} editor in frame ${frame.identity} is not ready`);
+      for (let index = 0; index < count; index++) {
+        const one = all.nth(index);
+        // The iframe's body may exist well before the editor enables typing.
+        if (frame !== undefined && !editor.fill && !(await one.isEditable({ timeout: 500 }).catch(() => false))) throw new Unchecked(`the ${editor.name} editor in frame ${frame.identity} is not ready`);
+        const label = await one.evaluate((element) => (element.getAttribute("aria-label") ?? "").trim() || (element.getAttribute("data-placeholder") ?? "").trim());
+        const value = editor.read ? await editor.read(one) : await one.innerText();
+        const key = frame === undefined ? `${editor.name}|${index}` : `${editor.name}|frame:${JSON.stringify(frame.identity)}|${index}`;
+        seen.push({ key, label: label || editor.name, name: "", index, tag: "editor", type: "", value, usable: true, required: false, leaveOut: "", options: [], limits: { min: "", max: "", step: "", length: -1 }, editor, ...(frame !== undefined && { frameIndex: frame.index, frameSelector: frame.selector }) });
+      }
     }
   }
   return seen;
@@ -192,7 +217,7 @@ export function valueFor(seen: Seen, run: number, given?: string): string | unde
         return String(String(number) === value ? from : number);
       }
       case "textarea": return `lost-typing-${slug(seen.label)}-${run}. This is a longer text. It is typed into the form, then something goes wrong, and then it should still be here.`;
-      default: return `lost-typing-${slug(seen.label)}-${run}`;
+      default: return `lost-typing-${slug(seen.label)}-${run}${seen.frameIndex === undefined ? "" : `-${slug(seen.editor!.name)}-${seen.frameIndex}-${seen.index}`}`;
     }
   })();
   // The number has to stay when the text is cut.
@@ -207,7 +232,7 @@ export const charactersOf = ({ kind, value }: Typed): number => (kind === "choic
 export const isSame = (a: string, b: string): boolean => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 
 async function enter(page: Page, seen: Seen, value: string): Promise<void> {
-  const field = seen.tag === "editor" ? page.locator(seen.editor!.selector).filter({ visible: true }).nth(seen.index) : page.locator(FIELDS).nth(seen.index);
+  const field = seen.tag === "editor" ? editorFields(page, seen.editor!, seen.frameIndex, seen.frameSelector).nth(seen.index) : page.locator(FIELDS).nth(seen.index);
   const options = { timeout: 3_000 };
   if (seen.tag === "editor") return seen.editor!.fill ? seen.editor!.fill(field, value) : field.fill(value, options);
   if (seen.tag === "select") return void (await field.selectOption(value, options));
@@ -260,14 +285,16 @@ export async function fill(page: Page, form: Form, editors: readonly Editor[], s
   }
   if (unused.size) throw new Unchecked(`there is no field ${[...unused].map(({ given }) => JSON.stringify(given)).join(" or ")}, which is in "values"`);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  return { typed: [...typed.values()].map(({ seen, value }) => ({ key: seen.key, label: seen.label, name: seen.name, kind: kindOf(seen), value, text: seen.options.find((one) => one.value === value)?.text ?? "" })), leftOut: [...leftOut.values()] };
+  return { typed: [...typed.values()].map(({ seen, value }) => ({ key: seen.key, label: seen.label, name: seen.name, kind: kindOf(seen), ...(seen.frameIndex !== undefined && { framed: true }), value, text: seen.options.find((one) => one.value === value)?.text ?? "" })), leftOut: [...leftOut.values()] };
 }
 
 /** Rich text editors that no plugin takes care of. Saying nothing about them would look like they are fine. */
 export async function unknownEditors(page: Page, editors: readonly Editor[]): Promise<FormResult["leftOut"]> {
   const labels = await page.locator('[contenteditable=""], [contenteditable=true], [contenteditable=plaintext-only], iframe[id$="_ifr"]').filter({ visible: true }).evaluateAll(
-    (all, known) => all.filter((one) => !known.some((selector) => one.matches(selector) || one.closest(selector) || one.querySelector(selector))).map((one) => (one.getAttribute("aria-label") ?? "").trim() || "Text editor"),
-    editors.map(({ selector }) => selector).filter((selector) => !selector.includes("=") || selector.includes("[")),
+    (all, { known, frames }) => all.filter((one) => !known.some((selector) => one.matches(selector) || one.closest(selector) || one.querySelector(selector)) &&
+      !(one.tagName === "IFRAME" && frames.some((selector) => one.matches(selector)))).map((one) => (one.getAttribute("aria-label") ?? "").trim() || "Text editor"),
+    { known: editors.filter(({ frame }) => frame === undefined).map(({ selector }) => selector).filter((selector) => !selector.includes("=") || selector.includes("[")),
+      frames: editors.flatMap(({ frame }) => frame === undefined ? [] : [frame]) },
   );
   return labels.map((field) => ({ field, reason: "a rich text editor needs a plugin" }));
 }
